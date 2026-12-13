@@ -2,7 +2,7 @@
 
 ## Student Information
 - **Name:** Georges Ndongmo Ngepi
-- **Student ID:** [YOUR STUDENT ID]
+- **Student ID:** 041131489
 - **Course:** CST8916 - Fall 2026
 
 ## Repository Links
@@ -20,8 +20,8 @@
 - **Description:** Web dashboard application
 
 ## Live Dashboard
-- **URL:** [ADD YOUR APP SERVICE URL HERE]
+- **URL:** https://rideau-dashboard-ngn-b4dpemc7d5gcdsgz.westus2-01.azurewebsites.net
 
 ## Demo
 
-- **Video Demo:** [ADD YOUR YOUTUBE LINK HERE]
+- **Video Demo:** https://youtu.be/9E_rBR_As98
