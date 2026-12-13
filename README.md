@@ -9,13 +9,13 @@ A real-time data streaming and visualization system that monitors ice and weathe
 ## Student Information
 
 - **Name:** Georges Ndongmo Ngepi
-- **Student ID:** `[YOUR STUDENT ID]`
+- **Student ID:** 041131489
 - **Repositories:**
   - Main documentation (this repo): https://github.com/NgepiGeorges/rideau-canal-monitoring
   - Sensor simulation: https://github.com/NgepiGeorges/rideau-canal-sensor-simulation
   - Web dashboard: https://github.com/NgepiGeorges/rideau-canal-dashboard
 - **Live dashboard:** `[ADD YOUR APP SERVICE URL HERE]`
-- **Video demonstration:** `[ADD YOUR YOUTUBE LINK HERE]`
+- **Video demonstration:** https://youtu.be/9E_rBR_As98
 
 All links are also in [LINKS.md](LINKS.md).
 
@@ -54,10 +54,10 @@ The Rideau Canal Skateway is a historic attraction used by thousands of skaters.
 | Service | Role | Tier used |
 | --- | --- | --- |
 | Azure IoT Hub | Ingests sensor messages from 3 devices | Free (F1) |
-| Azure Stream Analytics | Real-time 5-minute aggregations + safety status | Standard V2, 1/3 streaming unit |
+| Azure Stream Analytics | Real-time 5-minute aggregations + safety status | Standard V2, smallest streaming unit size |
 | Azure Cosmos DB for NoSQL | Stores processed windows for fast dashboard queries | Free tier discount / 400 RU/s |
 | Azure Blob Storage | Archives historical aggregations | Standard LRS |
-| Azure App Service | Hosts the Node.js dashboard | Free (F1), Linux, Node 20 |
+| Azure App Service | Hosts the Node.js dashboard | Free (F1), Linux, Node 22 LTS |
 
 ---
 
@@ -74,7 +74,7 @@ Repository: [rideau-canal-sensor-simulation](https://github.com/NgepiGeorges/rid
 Example message:
 
 ```json
-{"deviceId": "sensor-nac", "location": "NAC", "timestamp": "2026-12-12T01:55:00+00:00", "iceThickness": 23.5, "surfaceTemperature": 0.7, "snowAccumulation": 10.2, "externalTemperature": -2.3}
+{"deviceId": "sensor-nac", "location": "NAC", "timestamp": "2026-12-12T15:18:39+00:00", "iceThickness": 23.4, "surfaceTemperature": 0.7, "snowAccumulation": 10.4, "externalTemperature": -2.3}
 ```
 
 ### 3.2 Azure IoT Hub configuration
@@ -134,27 +134,27 @@ SELECT * INTO [blob-output] FROM WithStatus
 
 ### 3.4 Cosmos DB setup
 
-- Account: Azure Cosmos DB for **NoSQL**, Free tier discount applied.
+- Account: Azure Cosmos DB for **NoSQL**, region **West US 2**, Free tier discount applied.
 - Database **`RideauCanalDB`**, container **`SensorAggregations`**, partition key **`/location`**, 400 RU/s.
 - `/location` as partition key: the dashboard asks "latest window **for one location**", so each query stays inside one partition.
 
-Example document:
+Example document (from my run):
 
 ```json
 {
-  "id": "NAC-2026-12-12T15:30:00.0000000Z",
-  "location": "NAC",
-  "windowEnd": "2026-12-12T15:30:00.0000000Z",
-  "avgIceThickness": 23.12,
-  "minIceThickness": 22.3,
-  "maxIceThickness": 24.0,
-  "avgSurfaceTemperature": 0.48,
-  "minSurfaceTemperature": 0.1,
-  "maxSurfaceTemperature": 0.9,
-  "maxSnowAccumulation": 10.6,
-  "avgExternalTemperature": -2.11,
-  "readingCount": 30,
-  "safetyStatus": "Unsafe"
+  "id": "Dow's Lake-2026-12-12T15:20:00.0000000Z",
+  "location": "Dow's Lake",
+  "windowEnd": "2026-12-12T15:20:00.0000000Z",
+  "avgIceThickness": 32.98,
+  "minIceThickness": 32.6,
+  "maxIceThickness": 33.4,
+  "avgSurfaceTemperature": -5.88,
+  "minSurfaceTemperature": -6.2,
+  "maxSurfaceTemperature": -5.4,
+  "maxSnowAccumulation": 4.7,
+  "avgExternalTemperature": -11.25,
+  "readingCount": 8,
+  "safetyStatus": "Safe"
 }
 ```
 
@@ -173,7 +173,7 @@ Repository: [rideau-canal-dashboard](https://github.com/NgepiGeorges/rideau-cana
 
 ### 3.7 Azure App Service deployment
 
-- Web App, Linux, **Node 20 LTS**, **Free F1**, same region as the other resources.
+- Web App, Linux, **Node 22 LTS**, **Free F1**, region **West US 2** (same as the other resources).
 - App settings: `COSMOS_ENDPOINT`, `COSMOS_KEY`, `COSMOS_DATABASE`, `COSMOS_CONTAINER`.
 - Deployed from GitHub with **Deployment Center** (GitHub Actions workflow).
 
@@ -189,7 +189,7 @@ Repository: [rideau-canal-dashboard](https://github.com/NgepiGeorges/rideau-cana
 
 ## 5. Video Demonstration
 
-**YouTube (unlisted):** `[ADD YOUR YOUTUBE LINK HERE]`
+**YouTube (unlisted):** https://youtu.be/9E_rBR_As98
 
 ---
 
@@ -203,7 +203,7 @@ Repository: [rideau-canal-dashboard](https://github.com/NgepiGeorges/rideau-cana
 
 ### High-level setup
 
-1. Create one resource group, and use **one region** for all resources.
+1. Create one resource group (`cst8916-final-rg`), and use **one region** for all resources (I used **West US 2**).
 2. **IoT Hub** (F1): register the 3 devices; add consumer group `asa`.
 3. **Storage account**: create the private container `historical-data`.
 4. **Cosmos DB for NoSQL**: database `RideauCanalDB`, container `SensorAggregations`, partition key `/location`.
@@ -231,53 +231,40 @@ Repository: [rideau-canal-dashboard](https://github.com/NgepiGeorges/rideau-cana
 
 ### Data analysis
 
-`[EDIT AFTER YOUR RUN: replace the numbers below with what your dashboard and Cosmos DB show]`
+Results from my run on **December 12, 2026** (simulator started at 15:18 UTC, more than 2 hours of data, 3 sensors every 10 seconds).
 
-- The simulator ran for about **`[XX]` minutes** and sent about **`[XX]`** messages (3 sensors × 6 per minute).
-- Each 5-minute window holds about **30 readings per location** (`readingCount`), which matches 1 reading every 10 seconds.
-- **Dow's Lake** stayed **Safe**: average ice around **`[XX]` cm** and surface around **`[XX]` °C**.
-- **Fifth Avenue** stayed **Caution**: ice between 25 and 30 cm, surface between −2 and 0 °C.
-- **NAC** was **Unsafe**: ice below 25 cm and a surface temperature near or above 0 °C.
-- The **overall status** was therefore **Unsafe**, because it shows the worst location.
+**Example: window ending 15:25 UTC** (from the Blob archive `aggregations/2026/12/12/15/`):
+
+| Location | Avg ice (cm) | Min / Max ice | Avg surface (°C) | Max snow (cm) | Readings | Status |
+| --- | ---: | --- | ---: | ---: | ---: | --- |
+| Dow's Lake | 33.60 | 32.4 / 34.7 | −6.13 | 4.9 | 29 | **Safe** |
+| Fifth Avenue | 26.94 | 25.2 / 28.7 | −1.04 | 9.0 | 29 | **Caution** |
+| NAC | 21.90 | 21.0 / 23.3 | +1.48 | 12.4 | 29 | **Unsafe** |
+
+- **Dow's Lake** stayed **Safe** for the whole run: average ice about 32–35 cm and surface about −5 to −7.5 °C.
+- **Fifth Avenue** stayed **Caution**: ice between 25 and 30 cm and surface between −2.5 and 0 °C.
+- **NAC** stayed **Unsafe**: ice below 25 cm and a surface temperature near or above 0 °C.
+- The **overall status** was always **Unsafe**, because it shows the worst location.
+- **Both conditions matter.** In the window ending 15:30 UTC, Fifth Avenue's surface was −2.25 °C (cold enough for Safe), but its ice was only 26.85 cm, so it stayed **Caution**. In the window ending 16:20 UTC, NAC's surface reached 0.0 °C (the Caution limit), but its ice was 23.4 cm, so it stayed **Unsafe**.
+- The **first window** had only **8 readings** per location, because the simulator started in the middle of it. Full windows had **28–29 readings**, close to the expected 30 (6 per minute × 5 minutes); a reading that falls exactly on a window boundary goes to the next window.
 
 ### System performance observations
 
-- A new row appears in Cosmos DB about **5 minutes** after a window starts (the window must close first), plus a few seconds of processing.
-- Blob output is written in batches, so archive files can appear up to about a minute after the Cosmos DB row.
-- The dashboard queries are partition-scoped and small, so `/api/latest` answers quickly.
-- Free tiers were enough: IoT Hub F1 stayed well under 8,000 messages per day, and Cosmos DB stayed within the free 1,000 RU/s.
+- Stream Analytics metrics during the run: **0 errors** (no input deserialization or data conversion errors), **0 backlogged input events**, watermark delay **about 1 second**, CPU about **1 %**. The smallest streaming unit size was more than enough.
+- After the first window: **90 input events** and **6 output events** (3 locations × 2 outputs: Cosmos DB and Blob Storage).
+- A new document appears in Cosmos DB a few seconds after each 5-minute window closes. Blob files are written in batches, so the archive can appear about a minute later.
+- The dashboard queries are partition-scoped (`/location`) and small, so `/api/latest` answers quickly. The page refreshed every 30 seconds without errors.
+- Free tiers were enough: IoT Hub F1 stayed well under 8,000 messages per day (about 1,080 per hour), and Cosmos DB used 400 RU/s inside the free 1,000 RU/s.
 
 ---
 
 ## 8. Challenges and Solutions
 
-`[EDIT: keep the ones you met, and add any real problem you had during setup]`
-
 | Challenge | Solution |
 | --- | --- |
-| The same window could be written twice if the job restarts | Document id `{location}-{windowEnd}`: Cosmos DB updates the existing document instead of creating a duplicate |
-| Different JSON fields between the simulator and the query | One data format, documented in the simulator README, with the same field names everywhere |
-| Some Azure services were not available in every region on my subscription | I checked that all services could be created in one region before building the pipeline |
-| Results appear only after a 5-minute window closes | The dashboard shows "Waiting for the first 5-minute window" and refreshes every 30 seconds |
-| Keeping secrets out of GitHub | `.env` files are in `.gitignore`; only `.env.example` with placeholders is committed; Azure uses App settings |
-
----
-
-## 9. AI Tools Disclosure
-
-- **Tool:** Claude (Anthropic)
-- **Purpose:** code generation (simulator, Stream Analytics query, dashboard), documentation drafting, troubleshooting Azure configuration
-- **Extent:** Claude generated the first version of the code and the README text. I created and configured all the Azure resources, ran and tested the system, took the screenshots, adapted the documentation to my results, and recorded the video. I can explain every part of the code.
-
----
-
-## 10. References
-
-- Microsoft. (n.d.). *Send device-to-cloud messages with the Azure IoT device SDK for Python*. Microsoft Learn. https://learn.microsoft.com/en-us/azure/iot-hub/
-- Microsoft. (n.d.). *Introduction to Stream Analytics windowing functions*. Microsoft Learn. https://learn.microsoft.com/en-us/azure/stream-analytics/stream-analytics-window-functions
-- Microsoft. (n.d.). *Azure Cosmos DB output from Stream Analytics*. Microsoft Learn. https://learn.microsoft.com/en-us/azure/stream-analytics/azure-cosmos-db-output
-- Microsoft. (n.d.). *Blob storage and Azure Data Lake Gen2 output from Stream Analytics*. Microsoft Learn. https://learn.microsoft.com/en-us/azure/stream-analytics/blob-storage-azure-data-lake-gen2-output
-- Microsoft. (n.d.). *Azure Cosmos DB JavaScript SDK (@azure/cosmos)*. Microsoft Learn. https://learn.microsoft.com/en-us/javascript/api/overview/azure/cosmos-readme
-- Chart.js. (n.d.). *Chart.js documentation*. https://www.chartjs.org/docs/latest/
-- Express. (n.d.). *Express 4.x API reference*. https://expressjs.com/en/4x/api.html
-- Libraries: `azure-iot-device`, `python-dotenv`, `express`, `@azure/cosmos`, `dotenv`, `chart.js`
+| The simulator stopped with **`ValueError: Invalid Symmetric Key`** | One device key was copied incompletely. I copied the full **Primary connection string** again from IoT Hub → Devices, and the 3 devices connected |
+| I first created the **Stream Analytics job in the wrong resource group** (from an earlier assignment) | I deleted it and created it again in `cst8916-final-rg`, so all resources are in one group and can be deleted together |
+| **Built-in endpoints** was not in the IoT Hub menu where I expected it (new portal layout) | I found the consumer groups under **Hub settings → Message routing → Built-in endpoints → Event Hub Details**, and added the consumer group `asa` |
+| The Cosmos DB portal proposed a special test region (**East US 2 EUAP**) by default | I chose **West US 2**, and created every other resource in the same region |
+| PowerShell commands failed when the window opened in my user folder | I always ran `cd` to the project folder first (the path is in quotes because it contains spaces) |
+| The same window could be written twice if the job restarts | Document id `{location}-{windowEnd}`:
